@@ -1,0 +1,232 @@
+.foundation-placeholder {
+  display: grid;
+  min-height: 60vh;
+  align-content: center;
+  justify-items: start;
+  gap: 0.75rem;
+  padding-block: 4rem;
+}
+
+.foundation-placeholder h1,
+.admin-placeholder h1,
+.admin-login h1 {
+  margin: 0;
+  color: var(--color-primary-dark);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.foundation-placeholder > p:not(.eyebrow),
+.admin-placeholder__header > div > p:not(.eyebrow),
+.admin-login__card > p:not(.eyebrow, .foundation-placeholder__status, .foundation-placeholder__owner) {
+  max-width: 46rem;
+  color: var(--color-text-soft);
+  line-height: 1.7;
+}
+
+.foundation-placeholder__status {
+  margin: 0.5rem 0 0;
+  padding: 0.45rem 0.8rem;
+  color: var(--color-primary-dark);
+  background: #ffedc2;
+  border-radius: 999px;
+  font-weight: 750;
+}
+
+.foundation-placeholder__owner {
+  margin: 0;
+  color: var(--color-text-soft);
+  font-size: 0.95rem;
+}
+
+.foundation-placeholder__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.admin-shell {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  color: var(--color-text);
+  background: #f7f1e4;
+}
+
+.admin-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  min-width: 0;
+  height: 100vh;
+  flex-direction: column;
+  padding: 1.5rem 1rem;
+  background: #fffaf5;
+  border-right: 1px solid var(--color-border);
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.25rem 0 2.5rem;
+  color: var(--color-text);
+  font-size: 1.05rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.admin-brand strong {
+  display: block;
+  color: var(--color-primary);
+}
+
+.admin-brand__mark {
+  display: grid;
+  width: 3rem;
+  aspect-ratio: 1;
+  place-items: center;
+  color: white;
+  background: var(--color-primary);
+  border-radius: 50%;
+}
+
+.admin-navigation {
+  display: grid;
+  min-width: 0;
+  gap: 0.45rem;
+}
+
+.admin-navigation__link,
+.admin-sidebar__exit {
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.8rem;
+  color: var(--color-primary-dark);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.admin-navigation__link:hover,
+.admin-navigation__link.is-active {
+  color: white;
+  background: var(--color-primary);
+}
+
+.admin-sidebar__exit {
+  margin-top: auto;
+  color: var(--color-primary);
+}
+
+.admin-main {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.admin-placeholder {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  max-width: 75rem;
+  margin-inline: auto;
+}
+
+.admin-placeholder__header {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  color: white;
+  background: var(--color-primary-dark);
+  border-radius: var(--radius-medium);
+}
+
+.admin-placeholder__header h1 {
+  color: white;
+}
+
+.admin-placeholder__header .eyebrow,
+.admin-placeholder__header > div > p:not(.eyebrow) {
+  color: #f6dfcf;
+}
+
+.admin-placeholder__notice,
+.admin-placeholder__security {
+  padding: 1.5rem;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  box-shadow: var(--shadow-small);
+}
+
+.admin-placeholder__notice strong {
+  color: var(--color-primary-dark);
+  font-size: 1.15rem;
+}
+
+.admin-placeholder__notice p,
+.admin-placeholder__security {
+  color: var(--color-text-soft);
+  line-height: 1.7;
+}
+
+.admin-placeholder__notice p:last-child {
+  margin-bottom: 0;
+  font-weight: 700;
+}
+
+.admin-login {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 1.25rem;
+  background: #f7f1e4;
+}
+
+.admin-login__card {
+  display: grid;
+  width: min(100%, 34rem);
+  justify-items: start;
+  gap: 1rem;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  box-shadow: var(--shadow-medium);
+}
+
+.admin-login__card > p {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .admin-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    position: static;
+    height: auto;
+    padding: 1rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .admin-brand {
+    margin-bottom: 1rem;
+  }
+
+  .admin-navigation {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+
+  .admin-navigation__link {
+    flex: 0 0 auto;
+  }
+
+  .admin-sidebar__exit {
+    display: none;
+  }
+
+  .admin-main {
+    padding: 1rem;
+  }
+}
