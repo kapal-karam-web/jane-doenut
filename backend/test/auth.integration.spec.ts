@@ -3,6 +3,7 @@ import "reflect-metadata";
 import { Controller, Get, INestApplication, UseGuards, ValidationPipe } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { Test } from "@nestjs/testing";
 import cookieParser from "cookie-parser";
 import { AddressInfo } from "node:net";
@@ -118,6 +119,11 @@ describe("Auth HTTP integration", () => {
         transform: true,
       }),
     );
+    const swaggerDocument = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().setTitle("Test API").setVersion("1").build(),
+    );
+    SwaggerModule.setup("api/docs", app, swaggerDocument);
     await app.listen(0);
 
     const address = app.getHttpServer().address() as AddressInfo;
@@ -185,6 +191,31 @@ describe("Auth HTTP integration", () => {
     expect(body.user).not.toHaveProperty("passwordHash");
     expect(authCookie).toMatch(new RegExp(`^${AUTH_COOKIE_NAME}=.+`));
     expect(authSetCookie).toContain("HttpOnly");
+  });
+
+  it("generates the Swagger document with a string CSRF token response", () => {
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().setTitle("Test API").setVersion("1").build(),
+    );
+
+    expect(document.components?.schemas?.CsrfResponseDto).toMatchObject({
+      properties: {
+        csrfToken: { type: "string" },
+      },
+    });
+  });
+
+  it("serves Swagger UI and its JSON document under the global /api prefix", async () => {
+    const swaggerUi = await fetch(`${baseUrl}/docs`);
+    const swaggerJson = await fetch(`${baseUrl}/docs-json`);
+    const oldSwaggerPath = await fetch(baseUrl.replace(/\/api$/, "") + "/docs");
+
+    expect(swaggerUi.status).toBe(200);
+    expect(await swaggerUi.text()).toContain("swagger-ui");
+    expect(swaggerJson.status).toBe(200);
+    expect((await swaggerJson.json()).openapi).toBe("3.0.0");
+    expect(oldSwaggerPath.status).toBe(404);
   });
 
   it("rejects a wrong password, unknown email, and inactive account with 401", async () => {

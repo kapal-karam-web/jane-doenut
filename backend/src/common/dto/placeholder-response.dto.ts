@@ -1,12 +1,12 @@
 import { ApiProperty } from "@nestjs/swagger";
 
 export class PlaceholderResponseDto {
-  @ApiProperty({ example: "not_implemented" })
+  @ApiProperty({ type: String, example: "not_implemented" })
   status!: string;
 
-  @ApiProperty({ example: "products" })
+  @ApiProperty({ type: String, example: "products" })
   module!: string;
 
-  @ApiProperty({ example: "Products endpoints are not implemented yet." })
+  @ApiProperty({ type: String, example: "Products endpoints are not implemented yet." })
   message!: string;
 }
