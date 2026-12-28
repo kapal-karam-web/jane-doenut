@@ -1,4 +1,7 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
+import { useState } from "react";
+
+import useAuth from "../auth/useAuth";
 
 const adminLinks = [
   { to: "/admin", label: "Dashboard", end: true },
@@ -6,11 +9,26 @@ const adminLinks = [
   { to: "/admin/menu", label: "Menu" },
   { to: "/admin/promos", label: "Promo" },
   { to: "/admin/locations", label: "Lokasi" },
-  { to: "/admin/users", label: "Admin User" },
   { to: "/admin/profile", label: "Profil" },
 ];
 
 function AdminLayout() {
+  const { user, logout } = useAuth();
+  const [logoutError, setLogoutError] = useState("");
+
+  async function handleLogout() {
+    setLogoutError("");
+    try {
+      await logout();
+    } catch (error) {
+      setLogoutError(error.message || "Logout gagal. Coba kembali.");
+    }
+  }
+
+  const visibleLinks = user?.role === "SUPERADMIN"
+    ? [...adminLinks, { to: "/admin/users", label: "Admin User" }]
+    : adminLinks;
+
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
@@ -19,7 +37,7 @@ function AdminLayout() {
           <span>Jane <strong>Doenut</strong></span>
         </Link>
         <nav className="admin-navigation" aria-label="Navigasi admin">
-          {adminLinks.map((link) => (
+          {visibleLinks.map((link) => (
             <NavLink
               className={({ isActive }) => `admin-navigation__link${isActive ? " is-active" : ""}`}
               end={link.end}
@@ -30,9 +48,13 @@ function AdminLayout() {
             </NavLink>
           ))}
         </nav>
-        <NavLink className="admin-sidebar__exit" to="/admin/login">
-          Area login
-        </NavLink>
+        <div className="admin-sidebar__account">
+          <span>{user?.name}</span>
+          <button className="admin-sidebar__exit" onClick={handleLogout} type="button">
+            Keluar
+          </button>
+          {logoutError && <p className="admin-login__error" role="alert">{logoutError}</p>}
+        </div>
       </aside>
       <main className="admin-main">
         <Outlet />

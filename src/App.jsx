@@ -12,6 +12,8 @@ import PromoPage from "./pages/PromoPage";
 import AdminLayout from "./admin/layouts/AdminLayout";
 import AdminLoginPage from "./admin/pages/AdminLoginPage";
 import AdminPlaceholderPage from "./admin/pages/AdminPlaceholderPage";
+import { AdminAuthProvider } from "./admin/auth/AuthContext";
+import ProtectedAdminRoute from "./admin/auth/ProtectedAdminRoute";
 import OrderPlaceholderPage from "./order/pages/OrderPlaceholderPage";
 
 const router = createBrowserRouter([
@@ -98,92 +100,103 @@ const router = createBrowserRouter([
     ],
   },
   {
-    path: "/admin/login",
-    element: <AdminLoginPage />,
-  },
-  {
     path: "/admin",
-    element: <AdminLayout />,
+    element: <AdminAuthProvider />,
     children: [
       {
-        index: true,
-        element: (
-          <AdminPlaceholderPage
-            title="Dashboard"
-            description="Ringkasan usaha akan menampilkan data nyata setelah backend tersedia."
-            owner="Eru"
-          />
-        ),
+        path: "login",
+        element: <AdminLoginPage />,
       },
       {
-        path: "orders",
         element: (
-          <AdminPlaceholderPage
-            title="Pesanan"
-            description="Daftar dan filter pesanan belum terhubung ke database."
-            owner="Aqsa"
-          />
+          <ProtectedAdminRoute>
+            <AdminLayout />
+          </ProtectedAdminRoute>
         ),
-      },
-      {
-        path: "orders/:id",
-        element: (
-          <AdminPlaceholderPage
-            title="Detail Pesanan"
-            description="Rincian dan perubahan status pesanan belum diimplementasikan."
-            owner="Aqsa"
-          />
-        ),
-      },
-      {
-        path: "menu",
-        element: (
-          <AdminPlaceholderPage
-            title="Kelola Menu"
-            description="Pengelolaan produk dan kategori disiapkan untuk integrasi berikutnya."
-            owner="Langga"
-          />
-        ),
-      },
-      {
-        path: "promos",
-        element: (
-          <AdminPlaceholderPage
-            title="Kelola Promo"
-            description="Pengelolaan promo belum terhubung ke backend."
-            owner="Eru"
-          />
-        ),
-      },
-      {
-        path: "locations",
-        element: (
-          <AdminPlaceholderPage
-            title="Kelola Lokasi"
-            description="Pengelolaan outlet belum terhubung ke backend."
-            owner="Eru"
-          />
-        ),
-      },
-      {
-        path: "users",
-        element: (
-          <AdminPlaceholderPage
-            title="Admin User"
-            description="Pengelolaan akun admin akan dibatasi untuk SuperAdmin di backend."
-            owner="Aqsa"
-          />
-        ),
-      },
-      {
-        path: "profile",
-        element: (
-          <AdminPlaceholderPage
-            title="Profil Usaha"
-            description="Pengaturan konten profil belum terhubung ke backend."
-            owner="Eru"
-          />
-        ),
+        children: [
+          {
+            index: true,
+            element: (
+              <AdminPlaceholderPage
+                title="Dashboard"
+                description="Ringkasan usaha akan menampilkan data nyata setelah backend tersedia."
+                owner="Eru"
+              />
+            ),
+          },
+          {
+            path: "orders",
+            element: (
+              <AdminPlaceholderPage
+                title="Pesanan"
+                description="Daftar dan filter pesanan belum terhubung ke database."
+                owner="Aqsa"
+              />
+            ),
+          },
+          {
+            path: "orders/:id",
+            element: (
+              <AdminPlaceholderPage
+                title="Detail Pesanan"
+                description="Rincian dan perubahan status pesanan belum diimplementasikan."
+                owner="Aqsa"
+              />
+            ),
+          },
+          {
+            path: "menu",
+            element: (
+              <AdminPlaceholderPage
+                title="Kelola Menu"
+                description="Pengelolaan produk dan kategori disiapkan untuk integrasi berikutnya."
+                owner="Langga"
+              />
+            ),
+          },
+          {
+            path: "promos",
+            element: (
+              <AdminPlaceholderPage
+                title="Kelola Promo"
+                description="Pengelolaan promo belum terhubung ke backend."
+                owner="Eru"
+              />
+            ),
+          },
+          {
+            path: "locations",
+            element: (
+              <AdminPlaceholderPage
+                title="Kelola Lokasi"
+                description="Pengelolaan outlet belum terhubung ke backend."
+                owner="Eru"
+              />
+            ),
+          },
+          {
+            path: "users",
+            element: (
+              <ProtectedAdminRoute requiredRole="SUPERADMIN">
+                <AdminPlaceholderPage
+                  title="Admin User"
+                  description="Pengelolaan akun admin hanya untuk SuperAdmin."
+                  owner="Aqsa"
+                />
+              </ProtectedAdminRoute>
+            ),
+          },
+          {
+            path: "profile",
+            element: (
+              <AdminPlaceholderPage
+                title="Profil Usaha"
+                description="Pengaturan konten profil belum terhubung ke backend."
+                owner="Eru"
+              />
+            ),
+          },
+        ],
       },
     ],
   },

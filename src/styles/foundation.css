@@ -114,7 +114,36 @@
 
 .admin-sidebar__exit {
   margin-top: auto;
+  border: 0;
   color: var(--color-primary);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.admin-sidebar__account {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: auto;
+  padding: 0.5rem 0.85rem;
+  color: var(--color-text-soft);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-sidebar__account .admin-sidebar__exit {
+  margin-top: 0;
+  padding: 0.5rem 0;
+}
+
+.admin-auth-state {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 1.5rem;
+  color: var(--color-text-soft);
+  text-align: center;
 }
 
 .admin-main {
@@ -193,6 +222,38 @@
 
 .admin-login__card > p {
   margin: 0;
+}
+
+.admin-login__form {
+  display: grid;
+  width: 100%;
+  gap: 0.7rem;
+}
+
+.admin-login__form label {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.admin-login__form input {
+  width: 100%;
+  min-height: 2.8rem;
+  margin-bottom: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  background: #fffaf5;
+}
+
+.admin-login__form input:focus-visible {
+  border-color: var(--color-primary);
+  outline: 3px solid var(--color-primary-light);
+}
+
+.admin-login__error {
+  margin: 0;
+  color: #a12616;
+  line-height: 1.5;
 }
 
 @media (max-width: 760px) {
