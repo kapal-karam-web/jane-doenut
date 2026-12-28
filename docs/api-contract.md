@@ -1,28 +1,31 @@
 # Kontrak Awal API Tahap II
 
-Dokumen ini adalah kontrak untuk implementasi berikutnya, bukan daftar endpoint bisnis yang sudah berfungsi. Saat ini NestJS hanya menyediakan `GET /api/health`; endpoint modul lain merespons `not_implemented`. Swagger tersedia di `/api/docs`. Seluruh route memakai prefix `/api` dan JSON kecuali respons `204`.
+NestJS memakai prefix `/api` dan Swagger UI tersedia di `/api/docs`. Health check, autentikasi di bawah, dan endpoint status yang dilindungi untuk dashboard/orders/users/contacts tersedia. Fitur bisnis lain pada tabel masih kontrak untuk implementasi berikutnya dan bukan klaim bahwa CRUD sudah berfungsi.
 
 ## Konvensi
 
 - `ADMIN` dapat mengelola dashboard, order, produk, promo, lokasi, dan profil usaha.
 - `SUPERADMIN` memiliki hak `ADMIN` serta satu-satunya role untuk mengelola akun admin. User publik tidak dapat memilih atau menaikkan role sendiri.
-- Public berarti tidak memerlukan bearer JWT. JWT/RBAC belum diimplementasikan; rencana otorisasi di bawah belum ditegakkan.
+- Public berarti tidak memerlukan autentikasi. Endpoint admin memakai cookie JWT `HttpOnly`; akses diambil dari role dan status akun yang dibaca backend.
+- Auth admin menggunakan JWT dalam cookie `jd_admin_access` yang `HttpOnly`; token tidak dikembalikan dalam JSON atau disimpan ke `localStorage`. Cookie menggunakan `SameSite=Lax` untuk development dan `SameSite=None; Secure` untuk production lintas-origin.
+- Browser mengambil signed CSRF token dari `GET /api/auth/csrf`, kemudian mengirimkannya melalui `X-CSRF-Token` dan cookie `jd_csrf` untuk setiap request yang mengubah state. CORS production harus memakai satu origin frontend yang eksplisit dan `credentials: true`.
+- Logout menghapus cookie pada browser, tetapi tidak mencabut token yang sudah disalin; token stateless masih berlaku hingga kedaluwarsa. User yang dinonaktifkan atau dihapus ditolak pada request berikutnya karena role/status dimuat ulang dari database.
 - Pagination koleksi menggunakan `page` (default 1) dan `pageSize` (default 20, maksimum 100); respons koleksi berbentuk `{ data: T[], page, pageSize, total }`.
 - Request invalid `400`, tidak terautentikasi `401`, tidak berhak `403`, tidak ditemukan `404`, konflik unique/state `409`, dan sukses mengikuti status pada tabel. Validasi body/query dan response error detail menjadi tanggung jawab implementasi modul.
 - Nilai uang berupa string desimal 2 digit; timestamp ISO-8601. Harga/total dan status pembayaran harus dihitung/diverifikasi backend, bukan dipercaya dari client.
-- Order dapat dibuat pengunjung tanpa akun. Detail order customer hanya boleh dibuka dengan access token acak yang diberikan saat pembuatan order, dikirim lewat header `X-Order-Access-Token`; simpan hash token, bukan token mentah. Admin memakai bearer JWT.
+- Order dapat dibuat pengunjung tanpa akun. Detail order customer hanya boleh dibuka dengan access token acak yang diberikan saat pembuatan order, dikirim lewat header `X-Order-Access-Token`; simpan hash token, bukan token mentah. Admin memakai cookie JWT.
 - Pembayaran adalah simulasi: `QRIS_SIMULATION`, `BANK_TRANSFER_SIMULATION`, atau `OFFLINE_COD`. Membuat payment selalu `PENDING`; metode yang dipilih tidak otomatis menjadikan payment lunas. Status order terpisah dari status payment. Tidak ada gateway/webhook uang sungguhan.
 
 ## Auth — Aqsa
 
 | Method dan path | Request DTO | Response sukses | Status | Akses |
 |---|---|---|---|---|
-| `POST /api/auth/register` | `{ name, email, password }` | `{ id, name, email, role: "ADMIN" }` | `201`; `400`, `409` | `SUPERADMIN`; membuat role `ADMIN` saja |
-| `POST /api/auth/login` | `{ email, password }` | `{ accessToken, tokenType: "Bearer", expiresIn, user: { id, name, email, role } }` | `200`; `400`, `401` | Public |
-| `GET /api/auth/me` | — | `{ id, name, email, role }` | `200`; `401` | Bearer JWT (`ADMIN`/`SUPERADMIN`) |
-| `POST /api/auth/logout` | — | Tidak dikontrak | — | Belum dipilih: JWT stateless tidak dapat dicabut dengan aman hanya dengan membuang token di client. Tentukan strategi revocation/expiry sebelum menyediakan endpoint ini. |
+| `GET /api/auth/csrf` | — | `{ csrfToken }`; juga set cookie `jd_csrf` | `200` | Public; ambil sebelum request yang mengubah state |
+| `POST /api/auth/login` | `{ email, password }`, header `X-CSRF-Token` | `{ user: { id, name, email, role }, expiresIn }`; JWT hanya di cookie `HttpOnly` | `200`; `400`, `401`, `403` | Public; tidak menyediakan registration |
+| `GET /api/auth/me` | — | `{ user: { id, name, email, role } }` | `200`; `401` | Cookie JWT valid, user aktif |
+| `POST /api/auth/logout` | Header `X-CSRF-Token` | Tidak ada body; menghapus cookie auth dan CSRF | `204`; `401`, `403` | Cookie JWT valid; clear-cookie bukan token revocation |
 
-Provisioning `SUPERADMIN` pertama harus dilakukan melalui prosedur operator/seed lokal yang terkendali; endpoint publik tidak boleh membuat akun ber-role `SUPERADMIN`.
+Auth endpoints dan RBAC sudah diimplementasikan. `POST /api/auth/register` tidak tersedia. User API yang tercantum di bagian Users masih kontrak awal; endpoint status `GET /api/users` yang ada hanya mengembalikan placeholder dan diproteksi untuk `SUPERADMIN`. Provisioning `SUPERADMIN` pertama dilakukan manual oleh operator dengan script `npm run admin:provision`; tidak ada pembuatan akun otomatis saat server start.
 
 ## Products dan categories — Langga
 
@@ -43,7 +46,7 @@ Provisioning `SUPERADMIN` pertama harus dilakukan melalui prosedur operator/seed
 |---|---|---|---|---|
 | `POST /api/orders` | `{ customerName, customerEmail?, customerPhone, deliveryAddress?, notes?, items: [{ productId, quantity }] }` | `{ id, orderNumber, accessToken, status, subtotal, total, items, createdAt }` | `201`; `400`, `404`, `409` | Public; server membaca ulang harga/ketersediaan dan menghitung total. Return access token hanya saat dibuat. |
 | `GET /api/orders?page=&pageSize=&status=` | Query filter/pagination | `{ data: [OrderSummary], page, pageSize, total }` | `200`; `401`, `403` | `ADMIN`/`SUPERADMIN` |
-| `GET /api/orders/:id` | Header `X-Order-Access-Token` untuk customer | `OrderDetail` dengan item, status history, dan ringkasan payment | `200`; `401`, `403`, `404` | Admin bearer JWT atau customer access token valid |
+| `GET /api/orders/:id` | Header `X-Order-Access-Token` untuk customer | `OrderDetail` dengan item, status history, dan ringkasan payment | `200`; `401`, `403`, `404` | Admin cookie JWT atau customer access token valid |
 | `PATCH /api/orders/:id/status` | `{ status, note? }` | `{ id, status, statusHistory }` | `200`; `400`, `401`, `403`, `404`, `409` | `ADMIN`/`SUPERADMIN`; catat history dan validasi transisi status |
 
 `OrderDetail` tidak mengembalikan access-token hash. Status pesanan yang direncanakan: `PENDING`, `CONFIRMED`, `PREPARING`, `READY`, `COMPLETED`, `CANCELLED`.
@@ -53,7 +56,7 @@ Provisioning `SUPERADMIN` pertama harus dilakukan melalui prosedur operator/seed
 | Method dan path | Request DTO | Response sukses | Status | Akses |
 |---|---|---|---|---|
 | `POST /api/payments` | `{ orderId, method: "QRIS_SIMULATION" \| "BANK_TRANSFER_SIMULATION" \| "OFFLINE_COD" }` | `{ id, orderId, method, status: "PENDING", amount, createdAt }` | `201`; `400`, `401`, `404`, `409` | Public dengan order access token pada header `X-Order-Access-Token` |
-| `GET /api/payments/:id` | Header `X-Order-Access-Token` untuk customer | `{ id, orderId, method, status, amount, paidAt }` | `200`; `401`, `403`, `404` | Admin bearer JWT atau customer access token valid |
+| `GET /api/payments/:id` | Header `X-Order-Access-Token` untuk customer | `{ id, orderId, method, status, amount, paidAt }` | `200`; `401`, `403`, `404` | Admin cookie JWT atau customer access token valid |
 
 Payment status terencana: `PENDING`, `PAID`, `FAILED`, `CANCELLED`, `REFUNDED`. Perubahan status manual adalah simulasi internal, tidak menghubungi payment provider.
 

@@ -130,7 +130,7 @@ Tanggung jawab:
 
 ## Fondasi Tahap II
 
-Backend NestJS terpisah di `backend/`; frontend Tahap I tetap di root dan masih menggunakan route serta data yang sudah ada. Skeleton backend memiliki Prisma schema PostgreSQL, konfigurasi contoh, modul per ownership, health endpoint, Swagger, dan Vitest smoke test.
+Backend NestJS terpisah di `backend/`; frontend Tahap I tetap di root dan masih menggunakan route serta data yang sudah ada. Backend memiliki Prisma schema PostgreSQL, modul per ownership, health endpoint, Swagger, autentikasi admin JWT, cookie `HttpOnly` dan CSRF protection. Modul bisnis selain endpoint status masih placeholder.
 
 | Anggota | Ownership Tahap II |
 |---|---|
@@ -138,7 +138,7 @@ Backend NestJS terpisah di `backend/`; frontend Tahap I tetap di root dan masih 
 | Langga | Products, categories, integrasi menu customer, cart UI, admin menu |
 | Eru | Promos, locations, business profile, contacts, dashboard, admin promo/lokasi/profil |
 
-Halaman order dan admin hanya placeholder bertanda **Dalam pengembangan**. Tidak ada data dashboard/transaksi mock, login JWT, CRUD bisnis, checkout, atau integrasi payment gateway yang diklaim sudah tersedia. Role enforcement harus dilakukan backend saat fitur auth dibuat.
+Halaman order dan data dashboard tetap placeholder bertanda **Dalam pengembangan**. Login admin, pemuatan identitas, logout browser, dan perlindungan role route admin sudah terhubung ke backend. CRUD bisnis, checkout, dan integrasi payment gateway belum tersedia. Backend tetap menjadi enforcement utama role; menyembunyikan navigasi frontend bukan perlindungan akses.
 
 Detail ownership terdapat di [docs/file-ownership.md](docs/file-ownership.md), kontrak endpoint (belum implementasi) di [docs/api-contract.md](docs/api-contract.md), dan langkah setup/migrasi di [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md).
 
@@ -351,7 +351,7 @@ npm run prisma:validate
 npm run start:dev
 ```
 
-Server NestJS tersedia pada `http://localhost:3000`, health check `/api/health`, dan Swagger `/api/docs`. Koneksi database memerlukan `DATABASE_URL` dan `DIRECT_URL` development yang valid. Endpoint bisnis masih placeholder.
+Server NestJS tersedia pada `http://localhost:3000`, health check `/api/health`, dan Swagger `/api/docs`. Koneksi database memerlukan `DATABASE_URL` dan `DIRECT_URL` development yang valid; auth membutuhkan `JWT_SECRET` acak minimal 32 karakter dan `JWT_EXPIRES_IN` (misalnya `15m`). Auth memerlukan user admin yang sudah diprovision.
 
 ## Script yang Tersedia
 
@@ -381,7 +381,9 @@ npm test
 npm run build
 ```
 
-Test smoke tidak membutuhkan Neon. Build backend menjalankan Prisma Client generation dari schema.
+Unit dan HTTP integration test auth memakai Prisma mock; test tidak menulis ke Neon. Build backend menjalankan Prisma Client generation dari schema.
+
+Provisioning akun SuperAdmin pertama dilakukan manual melalui `npm run admin:provision`, bukan saat aplikasi startup. Ikuti langkah operator di [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md); tidak ada endpoint register publik.
 
 ## Deployment
 
