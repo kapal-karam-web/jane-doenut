@@ -36,7 +36,7 @@ async function bootstrap() {
     .addCookieAuth(AUTH_COOKIE_NAME, { type: "apiKey", in: "cookie" })
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup("docs", app, document);
+  SwaggerModule.setup("api/docs", app, document);
 
   await app.listen(config.get<number>("app.port") ?? 3000);
 }
