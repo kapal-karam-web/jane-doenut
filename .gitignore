@@ -11,6 +11,13 @@ node_modules
 dist
 dist-ssr
 *.local
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/coverage
+backend/dist
+backend/src/generated/prisma
+backend/tsconfig.tsbuildinfo
 
 # Editor directories and files
 .vscode/*
