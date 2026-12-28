@@ -42,7 +42,7 @@ async function provisionSuperAdmin() {
     });
 
     await prisma.$transaction(async (transaction) => {
-      await transaction.$queryRaw`SELECT pg_advisory_xact_lock(92172026, 1)`;
+      await transaction.$executeRaw`SELECT pg_advisory_xact_lock(92172026, 1)`;
 
       const existingSuperAdmin = await transaction.user.findFirst({
         where: { role: UserRole.SUPERADMIN },

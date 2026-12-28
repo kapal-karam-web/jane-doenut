@@ -2,7 +2,7 @@
 
 ## Prasyarat
 
-- Node.js 20 atau lebih baru (disarankan Node.js 22) dan npm.
+- Node.js 22.12+ atau lebih baru (disarankan Node.js 22.15) dan npm.
 - Akun Neon dengan database PostgreSQL development.
 - URL database pooled untuk aplikasi dan URL direct untuk Prisma CLI/migrasi.
 
