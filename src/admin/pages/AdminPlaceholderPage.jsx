@@ -14,7 +14,7 @@ function AdminPlaceholderPage({ title, description, owner }) {
         <p>Penanggung jawab: {owner}</p>
       </div>
       <p className="admin-placeholder__security">
-        Akses admin dan pembatasan role harus ditegakkan oleh backend; halaman ini belum memiliki autentikasi.
+        Autentikasi dan pembatasan akses Admin/SuperAdmin sudah diterapkan. Statistik dashboard akan tersedia setelah integrasi API selesai.
       </p>
     </section>
   );
