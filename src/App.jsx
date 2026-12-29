@@ -11,9 +11,13 @@ import PromoDetailPage from "./pages/PromoDetailPage";
 import PromoPage from "./pages/PromoPage";
 import AdminLayout from "./admin/layouts/AdminLayout";
 import AdminLoginPage from "./admin/pages/AdminLoginPage";
+import AdminOrderDetailPage from "./admin/pages/AdminOrderDetailPage";
+import AdminOrdersPage from "./admin/pages/AdminOrdersPage";
 import AdminPlaceholderPage from "./admin/pages/AdminPlaceholderPage";
 import { AdminAuthProvider } from "./admin/auth/AuthContext";
 import ProtectedAdminRoute from "./admin/auth/ProtectedAdminRoute";
+import CheckoutPage from "./order/pages/CheckoutPage";
+import OrderDetailPage from "./order/pages/OrderDetailPage";
 import OrderPlaceholderPage from "./order/pages/OrderPlaceholderPage";
 
 const router = createBrowserRouter([
@@ -77,25 +81,11 @@ const router = createBrowserRouter([
       },
       {
         path: "checkout",
-        element: (
-          <OrderPlaceholderPage
-            title="Checkout"
-            description="Formulir pembeli, pilihan simulasi pembayaran, dan validasi total akan disiapkan di sini."
-            owner="Aqsa"
-            links={[{ to: "/cart", label: "Kembali ke keranjang" }]}
-          />
-        ),
+        element: <CheckoutPage />,
       },
       {
         path: "orders/:id",
-        element: (
-          <OrderPlaceholderPage
-            title="Detail Pesanan"
-            description="Detail pesanan akan tersedia setelah API order diimplementasikan."
-            owner="Aqsa"
-            links={[{ to: "/menu", label: "Kembali ke menu" }]}
-          />
-        ),
+        element: <OrderDetailPage />,
       },
     ],
   },
@@ -126,23 +116,11 @@ const router = createBrowserRouter([
           },
           {
             path: "orders",
-            element: (
-              <AdminPlaceholderPage
-                title="Pesanan"
-                description="Daftar dan filter pesanan belum terhubung ke database."
-                owner="Aqsa"
-              />
-            ),
+            element: <AdminOrdersPage />,
           },
           {
             path: "orders/:id",
-            element: (
-              <AdminPlaceholderPage
-                title="Detail Pesanan"
-                description="Rincian dan perubahan status pesanan belum diimplementasikan."
-                owner="Aqsa"
-              />
-            ),
+            element: <AdminOrderDetailPage />,
           },
           {
             path: "menu",
