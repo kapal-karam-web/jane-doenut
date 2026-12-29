@@ -22,6 +22,15 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum ShippingStatus {
+  PENDING
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
 enum PaymentMethod {
   QRIS_SIMULATION
   BANK_TRANSFER_SIMULATION
@@ -131,6 +140,7 @@ model Order {
   subtotal         Decimal              @db.Decimal(12, 2)
   total            Decimal              @db.Decimal(12, 2)
   status           OrderStatus          @default(PENDING)
+  shippingStatus   ShippingStatus       @default(PENDING)
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
   items            OrderItem[]
