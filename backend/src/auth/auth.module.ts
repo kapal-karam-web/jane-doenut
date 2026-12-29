@@ -41,6 +41,6 @@ import { PasswordService } from "./password.service";
     CsrfGuard,
     RolesGuard,
   ],
-  exports: [AuthService, PasswordService, JwtModule, JwtAuthGuard, RolesGuard],
+  exports: [AuthService, PasswordService, JwtModule, JwtAuthGuard, CsrfGuard, RolesGuard, CsrfService],
 })
 export class AuthModule {}

@@ -93,6 +93,10 @@ describe("Auth HTTP integration", () => {
             where.id ? user.id === where.id : user.email === where.email,
           ) ?? null,
       },
+      order: {
+        findMany: async () => [],
+        count: async () => 0,
+      },
     };
 
     const testingModule = await Test.createTestingModule({
