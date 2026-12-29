@@ -4,7 +4,7 @@ Jane Doenut adalah usaha kuliner yang menawarkan beragam pilihan donat dengan ra
 
 Website profile **Jane Doenut** yang dikembangkan sebagai Tugas Besar Pemrograman Web oleh kelompok **Kapal Karam**. Website ini memperkenalkan profil usaha, produk, promo, cerita usaha, lokasi, dan menyediakan halaman kontak dalam tampilan responsif.
 
-> **Status pengembangan:** Tahap 1 (Frontend) Selesai, lanjut Tahap 2 (Backend) -> Dalam proses pengerjaan.
+> **Status pengembangan:** Frontend Tahap I dipertahankan. Fondasi Tahap II tersedia sebagai skeleton; fitur backend, autentikasi, pemesanan, dan halaman admin masih dalam pengembangan.
 
 ## Daftar Isi
 
@@ -13,6 +13,7 @@ Website profile **Jane Doenut** yang dikembangkan sebagai Tugas Besar Pemrograma
 - [Halaman Website](#halaman-website)
 - [Teknologi](#teknologi)
 - [Anggota dan Pembagian Tugas](#anggota-dan-pembagian-tugas)
+- [Fondasi Tahap II](#fondasi-tahap-ii)
 - [Struktur Folder](#struktur-folder)
 - [Cara Menjalankan Proyek](#cara-menjalankan-proyek)
 - [Script yang Tersedia](#script-yang-tersedia)
@@ -60,6 +61,10 @@ Proyek dikembangkan secara kolaboratif menggunakan GitHub, feature branch, dan p
 | `/about` | Our Story | Eru |
 | `/location` | Lokasi dan informasi usaha | Aqsa |
 | `/contact` | Formulir kontak | Eru |
+| `/order`, `/cart` | Navigasi/keranjang (cart UI milik Langga) | Aqsa / Langga |
+| `/checkout`, `/orders/:id` | Checkout dan detail pesanan customer | Aqsa |
+| `/admin/orders`, `/admin/orders/:id` | Daftar dan pengelolaan pesanan | Aqsa |
+| `/admin/*` selain pesanan | Placeholder area admin | Aqsa / Langga / Eru |
 | Route tidak dikenal | Not Found / 404 | Aqsa |
 
 ## Teknologi
@@ -72,6 +77,10 @@ Proyek dikembangkan secara kolaboratif menggunakan GitHub, feature branch, dan p
 - CSS3
 - Fetch API
 - OxLint
+- NestJS + TypeScript (backend foundation)
+- Prisma + PostgreSQL/Neon (schema foundation)
+- Vitest (backend smoke test)
+- Swagger/OpenAPI
 - Git dan GitHub
 
 ## Anggota dan Pembagian Tugas
@@ -120,6 +129,20 @@ Tanggung jawab:
 - Membuat validasi formulir dan pesan kesalahan.
 - Menampilkan success state setelah formulir berhasil dikirim.
 - Memastikan halaman yang dibuat responsif dan mudah diakses.
+
+## Fondasi Tahap II
+
+Backend NestJS terpisah di `backend/`; frontend Tahap I tetap di root dan masih menggunakan route serta data yang sudah ada. Backend memiliki Prisma schema PostgreSQL, health endpoint, Swagger, autentikasi admin JWT, cookie `HttpOnly` dan CSRF protection. Checkout publik membuat order dan payment simulasi secara atomik; daftar/detail/status pesanan admin memakai role backend. Modul bisnis milik Langga dan Eru di luar order tetap placeholder.
+
+| Anggota | Ownership Tahap II |
+|---|---|
+| Aqsa | Setup backend, Prisma, auth/authorization, users, orders, simulasi payments, integrasi, deployment |
+| Langga | Products, categories, integrasi menu customer, cart UI, admin menu |
+| Eru | Promos, locations, business profile, contacts, dashboard, admin promo/lokasi/profil |
+
+UI cart `/cart` tetap menjadi ownership Langga. Adapter checkout Aqsa membaca `sessionStorage` key `jane-doenut:cart` dengan bentuk `{ "items": [{ "productId": "...", "quantity": 1 }] }`; integrasikan key/payload tersebut dengan cart sebelum alur checkout digunakan end-to-end. Checkout mengirim ulang ID/jumlah saja; backend membaca ulang harga/ketersediaan. Metode QRIS, transfer, dan COD hanya simulasi, bukan gateway atau transaksi uang. Backend tetap menjadi enforcement utama role; menyembunyikan navigasi frontend bukan perlindungan akses.
+
+Detail ownership terdapat di [docs/file-ownership.md](docs/file-ownership.md), kontrak endpoint di [docs/api-contract.md](docs/api-contract.md), dan langkah setup/migrasi di [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md).
 
 ## Struktur Folder
 
@@ -240,6 +263,36 @@ jane-doenut/
 
 Folder `node_modules/` dan `dist/` tidak dicantumkan karena merupakan dependency lokal dan hasil production build yang dapat dibuat kembali melalui perintah npm.
 
+Tambahan struktur Tahap II (file generated Prisma berada di `.gitignore`):
+
+```text
+backend/
+├── prisma/
+│   ├── schema.prisma
+│   └── seed.ts
+├── src/
+│   ├── auth/  categories/  contacts/  dashboard/
+│   ├── locations/  orders/  payments/  products/
+│   ├── profile/  promos/  users/
+│   ├── common/dto/  config/  prisma/
+│   ├── app.module.ts
+│   └── main.ts
+├── test/app.smoke.spec.ts
+├── .env.example
+├── package.json
+├── prisma.config.ts
+└── vitest.config.ts
+src/
+├── admin/{components,layouts,pages}/
+├── order/{components,pages}/
+├── services/apiClient.js
+└── styles/foundation.css
+docs/
+├── api-contract.md
+├── file-ownership.md
+└── setup-tahap-ii.md
+```
+
 ## Cara Menjalankan Proyek
 
 ### Prasyarat
@@ -288,6 +341,20 @@ Buka URL lokal yang ditampilkan oleh Vite di terminal. Secara default, Vite bias
 http://localhost:5173
 ```
 
+### Backend (fondasi Tahap II)
+
+Ikuti [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md) untuk menyiapkan Neon dan file environment. Perintah dasar:
+
+```powershell
+cd backend
+npm install
+Copy-Item .env.example .env
+npm run prisma:validate
+npm run start:dev
+```
+
+Server NestJS tersedia pada `http://localhost:3000`, health check `/api/health`, dan Swagger `/api/docs`. Koneksi database memerlukan `DATABASE_URL` dan `DIRECT_URL` development yang valid; auth membutuhkan `JWT_SECRET` acak minimal 32 karakter dan `JWT_EXPIRES_IN` (misalnya `15m`). Auth memerlukan user admin yang sudah diprovision.
+
 ## Script yang Tersedia
 
 Menjalankan development server:
@@ -307,6 +374,22 @@ Membuat production build:
 ```bash
 npm run build
 ```
+
+Smoke test dan build backend:
+
+```powershell
+cd backend
+npm test
+npm run build
+```
+
+Unit dan HTTP integration test auth memakai Prisma mock; test tidak menulis ke Neon. Build backend menjalankan Prisma Client generation dari schema.
+
+Provisioning akun SuperAdmin pertama dilakukan manual melalui `npm run admin:provision`, bukan saat aplikasi startup. Ikuti langkah operator di [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md); tidak ada endpoint register publik.
+
+## Deployment
+
+Target deployment adalah Vercel (frontend), Render (backend), dan Neon (PostgreSQL). Konfigurasi deployment otomatis/CI belum ditambahkan. Panduan setup target dan environment ada di [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md).
 
 Meninjau hasil production build secara lokal:
 
