@@ -61,8 +61,10 @@ Proyek dikembangkan secara kolaboratif menggunakan GitHub, feature branch, dan p
 | `/about` | Our Story | Eru |
 | `/location` | Lokasi dan informasi usaha | Aqsa |
 | `/contact` | Formulir kontak | Eru |
-| `/order`, `/cart`, `/checkout`, `/orders/:id` | Placeholder pemesanan | Aqsa / Langga |
-| `/admin/*` | Placeholder area admin | Aqsa / Langga / Eru |
+| `/order`, `/cart` | Navigasi/keranjang (cart UI milik Langga) | Aqsa / Langga |
+| `/checkout`, `/orders/:id` | Checkout dan detail pesanan customer | Aqsa |
+| `/admin/orders`, `/admin/orders/:id` | Daftar dan pengelolaan pesanan | Aqsa |
+| `/admin/*` selain pesanan | Placeholder area admin | Aqsa / Langga / Eru |
 | Route tidak dikenal | Not Found / 404 | Aqsa |
 
 ## Teknologi
@@ -130,7 +132,7 @@ Tanggung jawab:
 
 ## Fondasi Tahap II
 
-Backend NestJS terpisah di `backend/`; frontend Tahap I tetap di root dan masih menggunakan route serta data yang sudah ada. Backend memiliki Prisma schema PostgreSQL, modul per ownership, health endpoint, Swagger, autentikasi admin JWT, cookie `HttpOnly` dan CSRF protection. Modul bisnis selain endpoint status masih placeholder.
+Backend NestJS terpisah di `backend/`; frontend Tahap I tetap di root dan masih menggunakan route serta data yang sudah ada. Backend memiliki Prisma schema PostgreSQL, health endpoint, Swagger, autentikasi admin JWT, cookie `HttpOnly` dan CSRF protection. Checkout publik membuat order dan payment simulasi secara atomik; daftar/detail/status pesanan admin memakai role backend. Modul bisnis milik Langga dan Eru di luar order tetap placeholder.
 
 | Anggota | Ownership Tahap II |
 |---|---|
@@ -138,9 +140,9 @@ Backend NestJS terpisah di `backend/`; frontend Tahap I tetap di root dan masih 
 | Langga | Products, categories, integrasi menu customer, cart UI, admin menu |
 | Eru | Promos, locations, business profile, contacts, dashboard, admin promo/lokasi/profil |
 
-Halaman order dan data dashboard tetap placeholder bertanda **Dalam pengembangan**. Login admin, pemuatan identitas, logout browser, dan perlindungan role route admin sudah terhubung ke backend. CRUD bisnis, checkout, dan integrasi payment gateway belum tersedia. Backend tetap menjadi enforcement utama role; menyembunyikan navigasi frontend bukan perlindungan akses.
+UI cart `/cart` tetap menjadi ownership Langga. Adapter checkout Aqsa membaca `sessionStorage` key `jane-doenut:cart` dengan bentuk `{ "items": [{ "productId": "...", "quantity": 1 }] }`; integrasikan key/payload tersebut dengan cart sebelum alur checkout digunakan end-to-end. Checkout mengirim ulang ID/jumlah saja; backend membaca ulang harga/ketersediaan. Metode QRIS, transfer, dan COD hanya simulasi, bukan gateway atau transaksi uang. Backend tetap menjadi enforcement utama role; menyembunyikan navigasi frontend bukan perlindungan akses.
 
-Detail ownership terdapat di [docs/file-ownership.md](docs/file-ownership.md), kontrak endpoint (belum implementasi) di [docs/api-contract.md](docs/api-contract.md), dan langkah setup/migrasi di [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md).
+Detail ownership terdapat di [docs/file-ownership.md](docs/file-ownership.md), kontrak endpoint di [docs/api-contract.md](docs/api-contract.md), dan langkah setup/migrasi di [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md).
 
 ## Struktur Folder
 

@@ -1,6 +1,6 @@
-# Kontrak Awal API Tahap II
+# Kontrak API Tahap II
 
-NestJS memakai prefix `/api` dan Swagger UI tersedia di `/api/docs`. Health check, autentikasi di bawah, dan endpoint status yang dilindungi untuk dashboard/orders/users/contacts tersedia. Fitur bisnis lain pada tabel masih kontrak untuk implementasi berikutnya dan bukan klaim bahwa CRUD sudah berfungsi.
+NestJS memakai prefix `/api` dan Swagger UI tersedia di `/api/docs`. Auth, checkout dan detail order customer, pengelolaan pesanan admin, serta simulasi payment tersedia. Products, categories, promos, locations, profile, contacts, dashboard, dan users di luar auth masih placeholder sesuai ownership.
 
 ## Konvensi
 
@@ -11,10 +11,11 @@ NestJS memakai prefix `/api` dan Swagger UI tersedia di `/api/docs`. Health chec
 - Browser mengambil signed CSRF token dari `GET /api/auth/csrf`, kemudian mengirimkannya melalui `X-CSRF-Token` dan cookie `jd_csrf` untuk setiap request yang mengubah state. CORS production harus memakai satu origin frontend yang eksplisit dan `credentials: true`.
 - Logout menghapus cookie pada browser, tetapi tidak mencabut token yang sudah disalin; token stateless masih berlaku hingga kedaluwarsa. User yang dinonaktifkan atau dihapus ditolak pada request berikutnya karena role/status dimuat ulang dari database.
 - Pagination koleksi menggunakan `page` (default 1) dan `pageSize` (default 20, maksimum 100); respons koleksi berbentuk `{ data: T[], page, pageSize, total }`.
-- Request invalid `400`, tidak terautentikasi `401`, tidak berhak `403`, tidak ditemukan `404`, konflik unique/state `409`, dan sukses mengikuti status pada tabel. Validasi body/query dan response error detail menjadi tanggung jawab implementasi modul.
+- Request invalid `400`, tidak terautentikasi `401`, tidak berhak `403`, tidak ditemukan `404`, konflik state/unique `409`, dan sukses mengikuti status pada tabel.
 - Nilai uang berupa string desimal 2 digit; timestamp ISO-8601. Harga/total dan status pembayaran harus dihitung/diverifikasi backend, bukan dipercaya dari client.
-- Order dapat dibuat pengunjung tanpa akun. Detail order customer hanya boleh dibuka dengan access token acak yang diberikan saat pembuatan order, dikirim lewat header `X-Order-Access-Token`; simpan hash token, bukan token mentah. Admin memakai cookie JWT.
-- Pembayaran adalah simulasi: `QRIS_SIMULATION`, `BANK_TRANSFER_SIMULATION`, atau `OFFLINE_COD`. Membuat payment selalu `PENDING`; metode yang dipilih tidak otomatis menjadikan payment lunas. Status order terpisah dari status payment. Tidak ada gateway/webhook uang sungguhan.
+- Order dapat dibuat pengunjung tanpa akun. Detail order customer hanya boleh dibuka dengan access token acak yang diberikan sekali saat checkout, dikirim lewat header `X-Order-Access-Token`; database menyimpan hash token saja. Browser menyimpan token customer dalam `sessionStorage` untuk detail pesanan pada tab tersebut; admin memakai cookie JWT.
+- Checkout menerima item `{ productId, quantity }` saja. Harga, ketersediaan, dan nama diambil ulang dari database; duplikat item ditolak. Cart UI Langga dapat menyimpan `{ items: [{ productId, quantity }] }` pada `sessionStorage` key `jane-doenut:cart`. Browser tidak mengirim harga atau total.
+- Pembayaran adalah simulasi: `QRIS_SIMULATION`, `BANK_TRANSFER_SIMULATION`, atau `OFFLINE_COD`. Checkout membuat payment `PENDING`; metode yang dipilih tidak otomatis menjadikan payment lunas. Admin dapat mengubah status simulasi melalui endpoint khusus. Status order, pengiriman, dan payment terpisah. Tidak ada gateway/webhook uang sungguhan.
 
 ## Auth — Aqsa
 
@@ -44,21 +45,21 @@ Auth endpoints dan RBAC sudah diimplementasikan. `POST /api/auth/register` tidak
 
 | Method dan path | Request DTO | Response sukses | Status | Akses |
 |---|---|---|---|---|
-| `POST /api/orders` | `{ customerName, customerEmail?, customerPhone, deliveryAddress?, notes?, items: [{ productId, quantity }] }` | `{ id, orderNumber, accessToken, status, subtotal, total, items, createdAt }` | `201`; `400`, `404`, `409` | Public; server membaca ulang harga/ketersediaan dan menghitung total. Return access token hanya saat dibuat. |
-| `GET /api/orders?page=&pageSize=&status=` | Query filter/pagination | `{ data: [OrderSummary], page, pageSize, total }` | `200`; `401`, `403` | `ADMIN`/`SUPERADMIN` |
-| `GET /api/orders/:id` | Header `X-Order-Access-Token` untuk customer | `OrderDetail` dengan item, status history, dan ringkasan payment | `200`; `401`, `403`, `404` | Admin cookie JWT atau customer access token valid |
-| `PATCH /api/orders/:id/status` | `{ status, note? }` | `{ id, status, statusHistory }` | `200`; `400`, `401`, `403`, `404`, `409` | `ADMIN`/`SUPERADMIN`; catat history dan validasi transisi status |
+| `POST /api/orders` | `{ customerName, customerEmail?, customerPhone, deliveryAddress?, notes?, paymentMethod, items: [{ productId, quantity }] }`; header `X-CSRF-Token` | `{ id, orderNumber, accessToken, status, shippingStatus, subtotal, total, items, payment, createdAt }` | `201`; `400`, `403`, `409` | Public + CSRF; transaksi membuat order, item snapshot, payment `PENDING`, dan initial history atomik |
+| `GET /api/orders?page=&pageSize=&status=&shippingStatus=` | Query pagination dan filter status optional | `{ data: [OrderSummary], page, pageSize, total }` | `200`; `400`, `401`, `403` | `ADMIN`/`SUPERADMIN` |
+| `GET /api/orders/:id` | Header `X-Order-Access-Token` untuk customer | Detail dengan item, status history, dan ringkasan payment | `200`; `401`, `404` | Admin cookie JWT atau customer access token valid; token customer invalid dan order tidak ditemukan sama-sama `404` |
+| `PATCH /api/orders/:id/status` | `{ status?, shippingStatus?, note? }`; header `X-CSRF-Token` | Detail order terbaru dengan history | `200`; `400`, `401`, `403`, `404`, `409` | `ADMIN`/`SUPERADMIN`; transisi status divalidasi, history order dicatat. Cancel order juga harus membatalkan shipping |
 
-`OrderDetail` tidak mengembalikan access-token hash. Status pesanan yang direncanakan: `PENDING`, `CONFIRMED`, `PREPARING`, `READY`, `COMPLETED`, `CANCELLED`.
+DTO checkout membatasi 1–50 item unik dan quantity 1–99. Status order: `PENDING`, `CONFIRMED`, `PREPARING`, `READY`, `COMPLETED`, `CANCELLED`. Status pengiriman: `PENDING`, `PREPARING`, `READY`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED`. `OrderDetail` tidak mengembalikan access-token hash.
 
 ## Payments — Aqsa
 
 | Method dan path | Request DTO | Response sukses | Status | Akses |
 |---|---|---|---|---|
-| `POST /api/payments` | `{ orderId, method: "QRIS_SIMULATION" \| "BANK_TRANSFER_SIMULATION" \| "OFFLINE_COD" }` | `{ id, orderId, method, status: "PENDING", amount, createdAt }` | `201`; `400`, `401`, `404`, `409` | Public dengan order access token pada header `X-Order-Access-Token` |
-| `GET /api/payments/:id` | Header `X-Order-Access-Token` untuk customer | `{ id, orderId, method, status, amount, paidAt }` | `200`; `401`, `403`, `404` | Admin cookie JWT atau customer access token valid |
+| `GET /api/payments/:id` | — | `{ id, orderId, method, status, amount, paidAt }` | `200`; `401`, `403`, `404` | `ADMIN`/`SUPERADMIN` |
+| `PATCH /api/payments/:id/status` | `{ status }`; header `X-CSRF-Token` | Updated payment simulation | `200`; `400`, `401`, `403`, `404`, `409` | `ADMIN`/`SUPERADMIN`; eksplisit untuk simulasi, bukan bukti transaksi uang |
 
-Payment status terencana: `PENDING`, `PAID`, `FAILED`, `CANCELLED`, `REFUNDED`. Perubahan status manual adalah simulasi internal, tidak menghubungi payment provider.
+`POST /api/orders` membuat satu record payment secara atomik bersama order. Payment status: `PENDING`, `PAID`, `FAILED`, `CANCELLED`, `REFUNDED`. Tidak ada endpoint publik untuk menandai pembayaran lunas.
 
 ## Promos — Eru
 

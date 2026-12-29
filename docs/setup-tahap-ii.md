@@ -41,19 +41,19 @@ npm run start:dev
 
 NestJS berjalan pada `http://localhost:3000`; endpoint health adalah `/api/health` dan Swagger UI `/api/docs`. Auth memakai cookie JWT `HttpOnly`; frontend mengirim credentials, tidak menyimpan token di `localStorage`, dan memakai signed double-submit CSRF token untuk POST/PUT/PATCH/DELETE. Pada production cookie menggunakan `SameSite=None; Secure`; `FRONTEND_URL` harus diisi origin frontend yang tepat agar CORS credentials bekerja. HTTPS diwajibkan di production.
 
-Login tersedia di `/api/auth/login`, sesi aktif dapat diperiksa di `/api/auth/me`, dan `/api/auth/logout` menghapus cookie tanpa mengklaim mencabut JWT stateless. Endpoint status dashboard/orders/users/contacts dilindungi sesuai role, tetapi modul bisnis di luar auth tetap placeholder.
+Login tersedia di `/api/auth/login`, sesi aktif dapat diperiksa di `/api/auth/me`, dan `/api/auth/logout` menghapus cookie tanpa mengklaim mencabut JWT stateless. Checkout publik ada di `/api/orders`; daftar dan perubahan status pesanan memerlukan Admin/SuperAdmin. Produk, promo, lokasi, profil, kontak, dashboard, dan users di luar auth masih placeholder.
 
-Untuk membuat migrasi development setelah schema disepakati:
+Schema Tahap III menambahkan `ShippingStatus` dan `Order.shippingStatus` dengan default `PENDING`; migration SQL yang dihasilkan bersifat additive. Sebelum mengaplikasikannya, review `backend/prisma/migrations/20261229190000_shipping_status/migration.sql` dan pastikan `DIRECT_URL` menunjuk ke database yang benar. Terapkan hanya migration pending tanpa reset:
 
 ```powershell
-npm run prisma:migrate -- --name foundation
+npx prisma migrate deploy
 ```
 
-Jalankan hanya terhadap database development yang dapat dibuang. Jangan gunakan `migrate reset`, jangan otomatis menjalankan migrasi atau seed ke production. Seed hanya menambahkan kategori contoh jika `NODE_ENV=development` dan opt-in eksplisit `ENABLE_DEMO_SEED=true`; seed menolak semua environment selain development.
+Perintah tersebut menerapkan migration yang belum diterapkan dan tidak melakukan reset database. Jangan gunakan `migrate reset`; production migration harus melalui review/persetujuan deployment. Seed hanya menambahkan kategori contoh jika `NODE_ENV=development` dan opt-in eksplisit `ENABLE_DEMO_SEED=true`; seed menolak semua environment selain development.
 
 ### Provisioning SuperAdmin pertama (manual)
 
-Schema `User` yang ada sudah mencakup password hash, role, dan status aktif; perubahan auth ini tidak memerlukan migrasi Prisma. Script provisioning hanya membuat akun sekali, meminta opt-in eksplisit, memakai advisory lock dan constraint email unik, hash password dengan Argon2id, dan tidak pernah mencetak password. Script tidak dijalankan oleh startup aplikasi.
+Schema `User` yang ada sudah mencakup password hash, role, dan status aktif; script provisioning tidak memerlukan migrasi user tambahan. Script provisioning hanya membuat akun sekali, meminta opt-in eksplisit, memakai advisory lock dan constraint email unik, hash password dengan Argon2id, dan tidak pernah mencetak password. Script tidak dijalankan oleh startup aplikasi.
 
 Siapkan `DIRECT_URL` pada environment operator (atau file `.env` lokal yang tidak di-commit), lalu dari folder `backend` jalankan:
 
