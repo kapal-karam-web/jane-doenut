@@ -2,23 +2,16 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import apiClient from "../../services/apiClient";
+import {
+  exportOrdersDocx,
+  exportOrdersExcel,
+  exportOrdersPdf,
+  loadOrdersForExport,
+} from "../orderExport";
+import {
+  labelShippingStatus,
+} from "../orderStatusLabels";
 
-const orderStatuses = [
-  "PENDING",
-  "CONFIRMED",
-  "PREPARING",
-  "READY",
-  "COMPLETED",
-  "CANCELLED",
-];
-const shippingStatuses = [
-  "PENDING",
-  "PREPARING",
-  "READY",
-  "OUT_FOR_DELIVERY",
-  "DELIVERED",
-  "CANCELLED",
-];
 const currency = new Intl.NumberFormat("id-ID", {
   style: "currency",
   currency: "IDR",
@@ -27,10 +20,13 @@ const currency = new Intl.NumberFormat("id-ID", {
 function AdminOrdersPage() {
   const [status, setStatus] = useState("");
   const [shippingStatus, setShippingStatus] = useState("");
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportState, setExportState] = useState({ loading: false, error: "" });
   const [loadResult, setLoadResult] = useState({ key: "", data: null, error: "" });
-  const requestKey = `${page}:${status}:${shippingStatus}:${refresh}`;
+  const requestKey = `${page}:${status}:${shippingStatus}:${search}:${refresh}`;
   const isLoading = loadResult.key !== requestKey;
   const result = isLoading ? null : loadResult.data;
   const errorMessage = isLoading ? "" : loadResult.error;
@@ -40,6 +36,7 @@ function AdminOrdersPage() {
     const params = new URLSearchParams({ page: String(page), pageSize: "20" });
     if (status) params.set("status", status);
     if (shippingStatus) params.set("shippingStatus", shippingStatus);
+    if (search.trim()) params.set("q", search.trim());
 
     apiClient(`orders?${params}`)
       .then((response) => {
@@ -58,44 +55,115 @@ function AdminOrdersPage() {
     return () => {
       active = false;
     };
-  }, [page, status, shippingStatus, refresh, requestKey]);
+  }, [page, status, shippingStatus, search, refresh, requestKey]);
 
-  function handleFilterChange(setFilter) {
-    return (event) => {
-      setPage(1);
-      setFilter(event.target.value);
-    };
+  async function handleExport(format) {
+    setExportOpen(false);
+    setExportState({ loading: true, error: "" });
+    try {
+      const orders = await loadOrdersForExport({ status, shippingStatus, search });
+      if (format === "pdf") exportOrdersPdf(orders);
+      if (format === "docx") await exportOrdersDocx(orders);
+      if (format === "xlsx") exportOrdersExcel(orders);
+    } catch (error) {
+      setExportState({
+        loading: false,
+        error: error.message || "Data pesanan tidak dapat diekspor.",
+      });
+      return;
+    }
+    setExportState({ loading: false, error: "" });
   }
+
+  const statusTabs = [
+    ["", "Semua"],
+    ["PENDING", "Menunggu"],
+    ["PREPARING", "Diproses"],
+    ["SHIPPING:OUT_FOR_DELIVERY", "Dikirim"],
+    ["COMPLETED", "Selesai"],
+    ["CANCELLED", "Dibatalkan"],
+  ];
 
   return (
     <section className="admin-orders" aria-labelledby="admin-orders-title">
       <header className="admin-orders__header">
         <div>
-          <p className="eyebrow">Admin · Aqsa</p>
-          <h1 id="admin-orders-title">Pesanan</h1>
-          <p>Data pesanan dari backend. Pembayaran tercatat sebagai simulasi.</p>
+          <p className="eyebrow">Admin · Pesanan</p>
+          <h1 id="admin-orders-title">Daftar Pesanan</h1>
+          <p>{result?.total ?? 0} pesanan tercatat</p>
         </div>
-        <button className="button button--secondary" onClick={() => setRefresh((value) => value + 1)} type="button">
-          Muat ulang
-        </button>
+        <div className="admin-orders__header-actions">
+          <button
+            className="button button--secondary"
+            onClick={() => setRefresh((value) => value + 1)}
+            type="button"
+          >
+            Muat Ulang
+          </button>
+          <div className="admin-orders__export">
+            <button
+              className="button"
+              disabled={exportState.loading}
+              onClick={() => setExportOpen((value) => !value)}
+              type="button"
+            >
+              {exportState.loading ? "Menyiapkan..." : "Ekspor Data"}
+            </button>
+            {exportOpen && (
+              <div className="admin-orders__export-menu" role="menu">
+                <button onClick={() => handleExport("pdf")} role="menuitem" type="button">Export PDF</button>
+                <button onClick={() => handleExport("docx")} role="menuitem" type="button">Export Word (.docx)</button>
+                <button onClick={() => handleExport("xlsx")} role="menuitem" type="button">Export Excel (.xlsx)</button>
+              </div>
+            )}
+          </div>
+        </div>
       </header>
 
       <div className="admin-orders__filters">
-        <label>
-          Status pesanan
-          <select aria-label="Filter status pesanan" onChange={handleFilterChange(setStatus)} value={status}>
-            <option value="">Semua</option>
-            {orderStatuses.map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
-        </label>
-        <label>
-          Status pengiriman
-          <select aria-label="Filter status pengiriman" onChange={handleFilterChange(setShippingStatus)} value={shippingStatus}>
-            <option value="">Semua</option>
-            {shippingStatuses.map((value) => <option key={value} value={value}>{value}</option>)}
-          </select>
+        <div className="admin-orders__tabs" aria-label="Filter status">
+          {statusTabs.map(([value, label]) => (
+            <button
+              className={
+                value.startsWith("SHIPPING:")
+                  ? shippingStatus === value.replace("SHIPPING:", "")
+                    ? "is-active"
+                    : ""
+                  : status === value && !shippingStatus
+                    ? "is-active"
+                    : ""
+              }
+              key={value}
+              onClick={() => {
+                setPage(1);
+                if (value.startsWith("SHIPPING:")) {
+                  setStatus("");
+                  setShippingStatus(value.replace("SHIPPING:", ""));
+                } else {
+                  setShippingStatus("");
+                  setStatus(value);
+                }
+              }}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="admin-orders__search">
+          Cari pesanan
+          <input
+            onChange={(event) => {
+              setPage(1);
+              setSearch(event.target.value);
+            }}
+            placeholder="Cari ID pesanan atau nama pelanggan"
+            type="search"
+            value={search}
+          />
         </label>
       </div>
+      {exportState.error && <p className="order-message order-message--error" role="alert">{exportState.error}</p>}
 
       {isLoading && <p role="status">Memuat daftar pesanan...</p>}
       {errorMessage && <p className="order-message order-message--error" role="alert">{errorMessage}</p>}
@@ -111,13 +179,13 @@ function AdminOrdersPage() {
             <table className="admin-orders__table">
               <thead>
                 <tr>
-                  <th scope="col">Nomor</th>
+                  <th scope="col">ID Pesanan</th>
                   <th scope="col">Pelanggan</th>
-                  <th scope="col">Pesanan</th>
-                  <th scope="col">Pengiriman</th>
-                  <th scope="col">Pembayaran</th>
+                  <th scope="col">Item</th>
                   <th scope="col">Total</th>
-                  <th scope="col"><span className="sr-only">Detail</span></th>
+                  <th scope="col">Metode Pembayaran</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -125,11 +193,15 @@ function AdminOrdersPage() {
                   <tr key={order.id}>
                     <td>{order.orderNumber}</td>
                     <td>{order.customerName}<br />{order.customerPhone}</td>
-                    <td>{order.status}</td>
-                    <td>{order.shippingStatus}</td>
-                    <td>{order.payment?.status || "-"}</td>
+                    <td>{order.itemCount ?? 0} item</td>
                     <td>{currency.format(Number(order.total))}</td>
-                    <td><Link to={`/admin/orders/${encodeURIComponent(order.id)}`}>Buka</Link></td>
+                    <td>{order.payment?.method || "Belum tersedia"}</td>
+                    <td>
+                      <span className={`admin-orders__status is-${order.status.toLowerCase()}`}>
+                        {labelShippingStatus(order.shippingStatus)}
+                      </span>
+                    </td>
+                    <td><Link className="admin-orders__detail-link" to={`/admin/orders/${encodeURIComponent(order.id)}`}>Detail</Link></td>
                   </tr>
                 ))}
               </tbody>

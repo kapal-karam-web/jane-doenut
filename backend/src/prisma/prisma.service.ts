@@ -11,7 +11,13 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       throw new Error("DATABASE_URL is required to start the backend.");
     }
 
-    super({ adapter: new PrismaPg({ connectionString }) });
+    const databaseUrl = new URL(connectionString);
+    const sslMode = databaseUrl.searchParams.get("sslmode");
+    if (sslMode && ["prefer", "require", "verify-ca"].includes(sslMode)) {
+      databaseUrl.searchParams.set("sslmode", "verify-full");
+    }
+
+    super({ adapter: new PrismaPg({ connectionString: databaseUrl.toString() }) });
   }
 
   async onModuleInit() {

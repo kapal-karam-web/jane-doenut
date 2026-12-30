@@ -242,6 +242,14 @@ export class OrdersService {
     const where = {
       ...(query.status ? { status: query.status } : {}),
       ...(query.shippingStatus ? { shippingStatus: query.shippingStatus } : {}),
+      ...(query.q?.trim()
+        ? {
+            OR: [
+              { orderNumber: { contains: query.q.trim(), mode: "insensitive" as const } },
+              { customerName: { contains: query.q.trim(), mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
     };
     const skip = (query.page - 1) * query.pageSize;
 

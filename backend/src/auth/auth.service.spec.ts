@@ -104,7 +104,30 @@ describe("AuthService", () => {
 
     await expect(
       authService.login({ email: "admin@example.com", password: TEST_PASSWORD }),
-    ).rejects.toMatchObject({ status: 401 });
+    ).rejects.toMatchObject({
+      status: 401,
+      response: {
+        message: "Akun Anda telah dinonaktifkan. Hubungi SuperAdmin untuk bantuan.",
+      },
+    });
+  });
+
+  it("does not reveal inactive account status when the password is wrong", async () => {
+    findUnique.mockResolvedValueOnce({
+      id: "inactive-id",
+      name: "Inactive Admin",
+      email: "admin@example.com",
+      passwordHash: storedPasswordHash,
+      role: UserRole.ADMIN,
+      isActive: false,
+    });
+
+    await expect(
+      authService.login({ email: "admin@example.com", password: "wrong password" }),
+    ).rejects.toMatchObject({
+      status: 401,
+      response: { message: "Invalid email or password." },
+    });
   });
 
   it("hashes passwords with Argon2id and can verify the stored hash", async () => {

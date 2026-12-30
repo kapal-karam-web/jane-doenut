@@ -22,7 +22,7 @@ NestJS memakai prefix `/api` dan Swagger UI tersedia di `/api/docs`. Auth, check
 | Method dan path | Request DTO | Response sukses | Status | Akses |
 |---|---|---|---|---|
 | `GET /api/auth/csrf` | — | `{ csrfToken }`; juga set cookie `jd_csrf` | `200` | Public; ambil sebelum request yang mengubah state |
-| `POST /api/auth/login` | `{ email, password }`, header `X-CSRF-Token` | `{ user: { id, name, email, role }, expiresIn }`; JWT hanya di cookie `HttpOnly` | `200`; `400`, `401`, `403` | Public; tidak menyediakan registration |
+| `POST /api/auth/login` | `{ email, password }`, header `X-CSRF-Token` | `{ user: { id, name, email, role }, expiresIn }`; JWT hanya di cookie `HttpOnly` | `200`; `400`, `401`, `403` | Public; password salah/email tidak dikenal mendapat pesan umum; akun nonaktif dengan password benar mendapat arahan menghubungi SuperAdmin; tidak menyediakan registration |
 | `GET /api/auth/me` | — | `{ user: { id, name, email, role } }` | `200`; `401` | Cookie JWT valid, user aktif |
 | `POST /api/auth/logout` | Header `X-CSRF-Token` | Tidak ada body; menghapus cookie auth dan CSRF | `204`; `401`, `403` | Cookie JWT valid; clear-cookie bukan token revocation |
 
@@ -101,9 +101,10 @@ DTO checkout membatasi 1–50 item unik dan quantity 1–99. Status order: `PEND
 
 | Method dan path | Request DTO | Response sukses | Status | Akses |
 |---|---|---|---|---|
-| `GET /api/users?page=&pageSize=` | Query pagination | `{ data: [{ id, name, email, role, isActive, createdAt }], page, pageSize, total }` | `200`; `401`, `403` | `SUPERADMIN` |
+| `GET /api/users?page=&pageSize=&q=&role=&isActive=` | Query pencarian, role/status, dan pagination | `{ data: [{ id, name, email, role, isActive, createdAt, updatedAt }], page, pageSize, total }` | `200`; `400`, `401`, `403` | `SUPERADMIN` |
 | `GET /api/users/:id` | — | Admin user tanpa password hash | `200`; `401`, `403`, `404` | `SUPERADMIN` |
-| `POST /api/users` | `{ name, email, password }` | Admin user (`role: "ADMIN"`) | `201`; `400`, `401`, `403`, `409` | `SUPERADMIN`; tidak menerima role dari client |
-| `PATCH /api/users/:id` | `{ name?, email?, password?, isActive? }` | Admin user tanpa password hash | `200`; `400`, `401`, `403`, `404`, `409` | `SUPERADMIN`; role tidak dapat dinaikkan melalui DTO ini |
-| `DELETE /api/users/:id` | — | `204` | `204`; `401`, `403`, `404`, `409` | `SUPERADMIN`; cegah penghapusan akun superadmin terakhir |
+| `POST /api/users` | `{ name, email, password }`; header `X-CSRF-Token` | Admin user (`role: "ADMIN"`) | `201`; `400`, `401`, `403`, `409` | `SUPERADMIN`; role selalu dibuat sebagai `ADMIN` |
+| `PATCH /api/users/:id` | `{ name?, email?, password?, role?, isActive? }`; header `X-CSRF-Token` | Admin user tanpa password hash | `200`; `400`, `401`, `403`, `404`, `409` | `SUPERADMIN`; perubahan sendiri dan eskalasi SuperAdmin tidak dapat mencabut proteksi akun terakhir |
+| `PATCH /api/users/:id/status` | `{ isActive }`; header `X-CSRF-Token` | Admin user terbaru | `200`; `400`, `401`, `403`, `404`, `409` | `SUPERADMIN` |
+| `DELETE /api/users/:id` | Header `X-CSRF-Token` | Tidak ada body | `204`; `401`, `403`, `404`, `409` | `SUPERADMIN`; soft deactivation agar riwayat order/audit tetap aman |
 

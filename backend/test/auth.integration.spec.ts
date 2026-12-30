@@ -52,6 +52,7 @@ describe("Auth HTTP integration", () => {
     isActive: boolean;
   }>;
   let jwtService: JwtService;
+  let usersQueryTake: number | undefined;
 
   beforeAll(async () => {
     process.env.JWT_SECRET = TEST_SECRET;
@@ -92,6 +93,21 @@ describe("Auth HTTP integration", () => {
           prismaUsers.find((user) =>
             where.id ? user.id === where.id : user.email === where.email,
           ) ?? null,
+        findMany: async ({ take }: { take: number }) => {
+          usersQueryTake = take;
+          return prismaUsers.map((user) => ({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          isActive: user.isActive,
+          createdAt: new Date("2026-12-29T10:00:00.000Z"),
+          updatedAt: new Date("2026-12-29T10:00:00.000Z"),
+          }));
+        },
+        count: async () => prismaUsers.length,
+        create: async () => null,
+        update: async () => null,
       },
       order: {
         findMany: async () => [],
@@ -226,12 +242,23 @@ describe("Auth HTTP integration", () => {
     for (const [email, password] of [
       ["admin@example.com", "wrong password"],
       ["missing@example.com", "some password"],
-      ["inactive@example.com", "correct inactive password"],
     ]) {
       const { response } = await login(email, password);
       expect(response.status).toBe(401);
       await response.body?.cancel();
     }
+
+    const wrongInactivePassword = await login("inactive@example.com", "wrong password");
+    expect(wrongInactivePassword.response.status).toBe(401);
+    await expect(wrongInactivePassword.response.json()).resolves.toMatchObject({
+      message: "Invalid email or password.",
+    });
+
+    const disabledAccount = await login("inactive@example.com", "correct inactive password");
+    expect(disabledAccount.response.status).toBe(401);
+    await expect(disabledAccount.response.json()).resolves.toMatchObject({
+      message: "Akun Anda telah dinonaktifkan. Hubungi SuperAdmin untuk bantuan.",
+    });
   });
 
   it("rejects login requests without a valid CSRF token", async () => {
@@ -345,10 +372,16 @@ describe("Auth HTTP integration", () => {
     });
     expect(adminUsersRoute.status).toBe(403);
 
-    const superAdminUsersRoute = await fetch(`${baseUrl}/users`, {
+    const superAdminUsersRoute = await fetch(`${baseUrl}/users?page=1&pageSize=2`, {
       headers: { Cookie: superAdminCookie! },
     });
     expect(superAdminUsersRoute.status).toBe(200);
+    expect(usersQueryTake).toBe(2);
+
+    const invalidUsersQuery = await fetch(`${baseUrl}/users?pageSize=101`, {
+      headers: { Cookie: superAdminCookie! },
+    });
+    expect(invalidUsersQuery.status).toBe(400);
   });
 
   it("clears the browser authentication cookie on logout without claiming JWT revocation", async () => {
