@@ -14,6 +14,7 @@ import AdminLoginPage from "./admin/pages/AdminLoginPage";
 import AdminOrderDetailPage from "./admin/pages/AdminOrderDetailPage";
 import AdminOrdersPage from "./admin/pages/AdminOrdersPage";
 import AdminPlaceholderPage from "./admin/pages/AdminPlaceholderPage";
+import AdminUsersPage from "./admin/pages/AdminUsersPage";
 import { AdminAuthProvider } from "./admin/auth/AuthContext";
 import ProtectedAdminRoute from "./admin/auth/ProtectedAdminRoute";
 import CheckoutPage from "./order/pages/CheckoutPage";
@@ -156,11 +157,7 @@ const router = createBrowserRouter([
             path: "users",
             element: (
               <ProtectedAdminRoute requiredRole="SUPERADMIN">
-                <AdminPlaceholderPage
-                  title="Admin User"
-                  description="Pengelolaan akun admin hanya untuk SuperAdmin."
-                  owner="Aqsa"
-                />
+                <AdminUsersPage />
               </ProtectedAdminRoute>
             ),
           },
