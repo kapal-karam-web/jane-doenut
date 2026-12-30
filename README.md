@@ -490,6 +490,19 @@ Sebelum membuat pull request, jalankan:
 npm run lint
 npm run build
 ```
+
+## Export Data Pesanan Admin
+
+Halaman daftar pesanan admin menyediakan ekspor PDF, Word (`.docx`), dan Excel (`.xlsx`) untuk
+hasil filter yang sedang dipakai. Export mengambil semua halaman hasil filter, dengan batas aman
+hingga 10 halaman berukuran 100 pesanan. Kolom Excel berisi nilai numerik untuk total dan tidak
+memasukkan token atau password.
+
+Dependency frontend export:
+
+- `jspdf` dan `jspdf-autotable` untuk PDF.
+- `docx` untuk Word.
+- `xlsx` untuk Excel.
 ---
 
 Dikembangkan oleh **Muh Aqsa Sirojudin, Nandana Atha Balangga, dan Putra Erlang Duawa** untuk Tugas Besar Pemrograman Web.
