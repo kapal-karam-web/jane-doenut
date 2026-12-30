@@ -42,8 +42,12 @@ export class AuthService {
     const passwordHash = user?.passwordHash ?? (await this.dummyPasswordHash);
     const passwordMatches = await this.passwordService.verify(passwordHash, credentials.password);
 
-    if (!user || !user.isActive || !passwordMatches) {
+    if (!user || !passwordMatches) {
       throw new UnauthorizedException("Invalid email or password.");
+    }
+
+    if (!user.isActive) {
+      throw new UnauthorizedException("Akun Anda telah dinonaktifkan. Hubungi SuperAdmin untuk bantuan.");
     }
 
     const accessToken = await this.jwtService.signAsync({ sub: user.id });
