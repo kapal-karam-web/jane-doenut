@@ -2,9 +2,9 @@
 
 Jane Doenut adalah usaha kuliner yang menawarkan beragam pilihan donat dengan rasa menarik dan harga terjangkau. Melalui website ini, pelanggan dapat mengenal Jane Doenut, melihat menu dan promo, serta memperoleh informasi lokasi dan kontak dengan mudah.
 
-Website profile **Jane Doenut** yang dikembangkan sebagai Tugas Besar Pemrograman Web oleh kelompok **Kapal Karam**. Website ini memperkenalkan profil usaha, produk, promo, cerita usaha, lokasi, dan menyediakan halaman kontak dalam tampilan responsif.
+Website **Jane Doenut** dikembangkan sebagai Tugas Besar Pemrograman Web oleh kelompok **Kapal Karam**. Website memperkenalkan usaha, produk, promo, cerita usaha, lokasi, dan informasi kontak. Backend juga menyediakan autentikasi admin, checkout, pengelolaan pesanan, dan pengelolaan akun admin.
 
-> **Status pengembangan:** Frontend Tahap I dipertahankan. Fondasi Tahap II tersedia sebagai skeleton; fitur backend, autentikasi, pemesanan, dan halaman admin masih dalam pengembangan.
+> **Status pengembangan:** Frontend profil masih menggunakan sumber data JSON lokal. Backend Tahap II sudah menyediakan autentikasi, role admin, checkout, pesanan, pembayaran simulasi, dan API modul bisnis. Admin User dan pengelolaan pesanan terhubung ke backend; halaman admin lainnya masih berupa placeholder.
 
 ## Daftar Isi
 
@@ -13,15 +13,16 @@ Website profile **Jane Doenut** yang dikembangkan sebagai Tugas Besar Pemrograma
 - [Halaman Website](#halaman-website)
 - [Teknologi](#teknologi)
 - [Anggota dan Pembagian Tugas](#anggota-dan-pembagian-tugas)
-- [Fondasi Tahap II](#fondasi-tahap-ii)
+- [Fitur Full-stack](#fitur-full-stack)
 - [Struktur Folder](#struktur-folder)
 - [Cara Menjalankan Proyek](#cara-menjalankan-proyek)
 - [Script yang Tersedia](#script-yang-tersedia)
 - [Alur Kerja Git](#alur-kerja-git)
 - [Aturan Kontribusi](#aturan-kontribusi)
 - [Pengujian](#pengujian)
+- [Export Data Pesanan Admin](#export-data-pesanan-admin)
 - [Deployment](#deployment)
-- [Sumber Aset](#sumber-aset)
+- [Tampilan Website](#tampilan-website)
 
 ## Tentang Proyek
 
@@ -49,6 +50,10 @@ Proyek dikembangkan secara kolaboratif menggunakan GitHub, feature branch, dan p
 - Semantic HTML dan dukungan aksesibilitas dasar.
 - Halaman 404 untuk alamat yang tidak ditemukan.
 - Tampilan responsif menggunakan Flexbox, Grid, dan media query.
+- Login admin dengan cookie JWT `HttpOnly`, CSRF protection, dan role `ADMIN`/`SUPERADMIN`.
+- Checkout dan detail pesanan dengan pembayaran simulasi.
+- Pengelolaan pesanan admin: pencarian, filter, pagination, perubahan status, dan ekspor PDF/Word/Excel.
+- Pengelolaan akun admin khusus `SUPERADMIN`.
 
 ## Halaman Website
 
@@ -61,10 +66,13 @@ Proyek dikembangkan secara kolaboratif menggunakan GitHub, feature branch, dan p
 | `/about` | Our Story | Eru |
 | `/location` | Lokasi dan informasi usaha | Aqsa |
 | `/contact` | Formulir kontak | Eru |
-| `/order`, `/cart` | Navigasi/keranjang (cart UI milik Langga) | Aqsa / Langga |
-| `/checkout`, `/orders/:id` | Checkout dan detail pesanan customer | Aqsa |
-| `/admin/orders`, `/admin/orders/:id` | Daftar dan pengelolaan pesanan | Aqsa |
-| `/admin/*` selain pesanan | Placeholder area admin | Aqsa / Langga / Eru |
+| `/order`, `/cart` | Halaman placeholder; UI keranjang menjadi ownership Langga | Aqsa / Langga |
+| `/checkout`, `/orders/:id` | Checkout dan detail pesanan customer, terhubung ke API | Aqsa |
+| `/admin/login` | Login admin | Aqsa |
+| `/admin` | Dashboard placeholder | Eru |
+| `/admin/orders`, `/admin/orders/:id` | Daftar, detail, dan pengelolaan status pesanan | Aqsa |
+| `/admin/users` | CRUD akun admin khusus SuperAdmin | Aqsa |
+| `/admin/menu`, `/admin/promos`, `/admin/locations`, `/admin/profile` | Halaman admin placeholder; belum terhubung ke API pengelolaan | Langga / Eru |
 | Route tidak dikenal | Not Found / 404 | Aqsa |
 
 ## Teknologi
@@ -77,10 +85,12 @@ Proyek dikembangkan secara kolaboratif menggunakan GitHub, feature branch, dan p
 - CSS3
 - Fetch API
 - OxLint
-- NestJS + TypeScript (backend foundation)
-- Prisma + PostgreSQL/Neon (schema foundation)
-- Vitest (backend smoke test)
+- NestJS + TypeScript
+- Prisma + PostgreSQL (Neon untuk database hosted)
+- JWT HttpOnly cookie dan CSRF protection
+- Vitest
 - Swagger/OpenAPI
+- jsPDF, docx, dan SheetJS (`xlsx`) untuk ekspor pesanan
 - Git dan GitHub
 
 ## Anggota dan Pembagian Tugas
@@ -130,168 +140,51 @@ Tanggung jawab:
 - Menampilkan success state setelah formulir berhasil dikirim.
 - Memastikan halaman yang dibuat responsif dan mudah diakses.
 
-## Fondasi Tahap II
+## Fitur Full-stack
 
-Backend NestJS terpisah di `backend/`; frontend Tahap I tetap di root dan masih menggunakan route serta data yang sudah ada. Backend memiliki Prisma schema PostgreSQL, health endpoint, Swagger, autentikasi admin JWT, cookie `HttpOnly` dan CSRF protection. Checkout publik membuat order dan payment simulasi secara atomik; daftar/detail/status pesanan admin memakai role backend. Modul bisnis milik Langga dan Eru di luar order tetap placeholder.
+Frontend React/Vite berada di root repository dan backend NestJS berada di `backend/`. Halaman profil utama memakai data JSON lokal. API backend mencakup autentikasi dan role admin, admin users, checkout/order, payment simulasi, products/categories, promos, locations, profile, contacts, dan dashboard. UI Admin User serta UI pesanan admin terhubung ke API; dashboard dan halaman admin menu/promo/lokasi/profil masih placeholder.
 
-| Anggota | Ownership Tahap II |
+| Area | Fitur yang tersedia |
 |---|---|
-| Aqsa | Setup backend, Prisma, auth/authorization, users, orders, simulasi payments, integrasi, deployment |
-| Langga | Products, categories, integrasi menu customer, cart UI, admin menu |
-| Eru | Promos, locations, business profile, contacts, dashboard, admin promo/lokasi/profil |
+| Auth dan admin | Login/logout, cookie JWT `HttpOnly`, CSRF, role `ADMIN`/`SUPERADMIN`; hanya SuperAdmin mengelola akun admin |
+| Pesanan | Checkout publik, daftar/detail pesanan admin, pencarian/filter/pagination, validasi transisi status, riwayat status pesanan |
+| Pembayaran | QRIS, transfer, dan COD simulasi; tidak memproses uang sungguhan |
+| API bisnis | Products/categories, promos, locations, business profile, contacts, dan dashboard |
 
-UI cart `/cart` tetap menjadi ownership Langga. Adapter checkout Aqsa membaca `sessionStorage` key `jane-doenut:cart` dengan bentuk `{ "items": [{ "productId": "...", "quantity": 1 }] }`; integrasikan key/payload tersebut dengan cart sebelum alur checkout digunakan end-to-end. Checkout mengirim ulang ID/jumlah saja; backend membaca ulang harga/ketersediaan. Metode QRIS, transfer, dan COD hanya simulasi, bukan gateway atau transaksi uang. Backend tetap menjadi enforcement utama role; menyembunyikan navigasi frontend bukan perlindungan akses.
+UI cart `/cart` belum selesai. Adapter checkout membaca `sessionStorage` key `jane-doenut:cart` dengan bentuk `{ "items": [{ "productId": "...", "quantity": 1 }] }`; integrasikan UI cart dengan kontrak tersebut sebelum alur digunakan end-to-end. Checkout hanya mengirim ID produk dan jumlah; backend mengambil ulang harga dan ketersediaan. Backend menegakkan role dan validasi akses—menyembunyikan navigasi frontend bukan pengganti authorization.
 
-Detail ownership terdapat di [docs/file-ownership.md](docs/file-ownership.md), kontrak endpoint di [docs/api-contract.md](docs/api-contract.md), dan langkah setup/migrasi di [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md).
+Detail ownership terdapat di [docs/file-ownership.md](docs/file-ownership.md), kontrak endpoint di [docs/api-contract.md](docs/api-contract.md), dan panduan environment/setup di [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md).
 
 ## Struktur Folder
 
 ```text
 jane-doenut/
-├── public/
-│   ├── data/
-│   │   ├── about.json
-│   │   ├── contact.json
-│   │   ├── locations.json
-│   │   ├── products.json
-│   │   ├── profile.json
-│   │   └── promos.json
-│   ├── images/
-│   │   ├── common/
-│   │   │   ├── bg-about.webp
-│   │   │   ├── bg-contact.webp
-│   │   │   ├── bg-promo.webp
-│   │   │   ├── bg-promo2(2).webp
-│   │   │   ├── bg-promo3(1).webp
-│   │   │   ├── bg-promo4.webp
-│   │   │   ├── bg-promo5.webp
-│   │   │   ├── Gambar-about.webp
-│   │   │   ├── gambar-about2.webp
-│   │   │   ├── gambar-judul.webp
-│   │   │   ├── gambar-promo1.webp
-│   │   │   ├── gambar-promo2.webp
-│   │   │   ├── gambar-promo3.webp
-│   │   │   ├── gambar-promo4.webp
-│   │   │   ├── gambar-promo5.webp
-│   │   │   ├── hero-donuts.webp
-│   │   │   ├── menu-banner.webp
-│   │   │   ├── value-gambar1.webp
-│   │   │   ├── value-gambar2.webp
-│   │   │   └── value-gambar3.webp
-│   │   └── products/
-│   │       ├── bomboloni-custard.webp
-│   │       ├── bomboloni-krim-cokelat.webp
-│   │       ├── bomboloni-matcha.webp
-│   │       ├── bomboloni-selai-stroberi.webp
-│   │       ├── bomboloni-stroberi.webp
-│   │       ├── bomboloni-vanilla.webp
-│   │       ├── donat-eclair-blueberry.webp
-│   │       ├── donat-eclair-cokelat-pisang.webp
-│   │       ├── donat-eclair-isi-vanilla.webp
-│   │       ├── donat-eclair-matcha.webp
-│   │       ├── donat-eclair-regal.webp
-│   │       ├── donat-eclair-stoberi-sunday.webp
-│   │       ├── donat-glaze-caramel.webp
-│   │       ├── donat-keju.webp
-│   │       ├── donat-matcha-wijen.webp
-│   │       ├── donat-mint-vanilla.webp
-│   │       ├── donat-mochi-chococips.webp
-│   │       ├── donat-mochi-cokelat-karamel.webp
-│   │       ├── donat-mochi-cokelat-meses.webp
-│   │       ├── donat-mochi-marshmallow.webp
-│   │       ├── donat-mochi-matcha.webp
-│   │       ├── donat-mochi-vanilla-almond.webp
-│   │       ├── donat-oreo.webp
-│   │       └── donat-vanilla-kacang.webp
-│   ├── favicon.svg
-│   └── icons.svg
+├── backend/                  # NestJS API, autentikasi, orders, users, Prisma
+│   ├── prisma/               # Schema, seed, dan migrations
+│   ├── src/                  # Modul API dan business logic
+│   ├── test/                 # HTTP integration dan smoke tests
+│   ├── .env.example
+│   └── package.json
+├── docs/                     # Kontrak API, setup, dan ownership
+├── public/                   # JSON data, ikon, dan gambar website
 ├── src/
-│   ├── assets/
-│   │   ├── hero.png
-│   │   └── vite.svg
-│   ├── components/
-│   │   ├── home/
-│   │   │   ├── FeaturedMenu.jsx
-│   │   │   ├── HeroSection.jsx
-│   │   │   └── PromoPreview.jsx
-│   │   ├── layout/
-│   │   │   ├── Footer.jsx
-│   │   │   ├── MainLayout.jsx
-│   │   │   └── Navbar.jsx
-│   │   ├── location/
-│   │   │   └── LocationCard.jsx
-│   │   ├── menu/
-│   │   │   ├── CategoryFilter.jsx
-│   │   │   ├── MenuHero.jsx
-│   │   │   ├── ProductCard.jsx
-│   │   │   └── SearchBar.jsx
-│   │   ├── promo/
-│   │   │   └── PromoCard.jsx
-│   │   └── ui/
-│   │       ├── ErrorMessage.jsx
-│   │       ├── LoadingSpinner.jsx
-│   │       └── SectionHeader.jsx
-│   ├── hooks/
-│   │   └── useFetch.js
-│   ├── pages/
-│   │   ├── AboutPage.jsx
-│   │   ├── ContactPage.jsx
-│   │   ├── HomePage.jsx
-│   │   ├── LocationPage.jsx
-│   │   ├── MenuPage.jsx
-│   │   ├── NotFoundPage.jsx
-│   │   ├── PromoDetailPage.jsx
-│   │   └── PromoPage.jsx
-│   ├── styles/
-│   │   ├── about.css
-│   │   ├── contact.css
-│   │   ├── home.css
-│   │   ├── location.css
-│   │   ├── menu.css
-│   │   └── promo.css
+│   ├── admin/                # Auth, layout, halaman admin, ekspor pesanan
+│   ├── components/           # Komponen UI publik yang dapat digunakan ulang
+│   ├── order/                # Checkout, detail pesanan, adapter cart
+│   ├── pages/                # Halaman website publik
+│   ├── services/             # API client
+│   ├── styles/               # CSS halaman dan layout
 │   ├── App.jsx
-│   ├── index.css
 │   └── main.jsx
 ├── .gitignore
-├── .oxlintrc.json
 ├── index.html
-├── package-lock.json
-├── package.json
 ├── README.md
+├── package.json              # Scripts dan dependency frontend
+├── package-lock.json
 └── vite.config.js
 ```
 
-Folder `node_modules/` dan `dist/` tidak dicantumkan karena merupakan dependency lokal dan hasil production build yang dapat dibuat kembali melalui perintah npm.
-
-Tambahan struktur Tahap II (file generated Prisma berada di `.gitignore`):
-
-```text
-backend/
-├── prisma/
-│   ├── schema.prisma
-│   └── seed.ts
-├── src/
-│   ├── auth/  categories/  contacts/  dashboard/
-│   ├── locations/  orders/  payments/  products/
-│   ├── profile/  promos/  users/
-│   ├── common/dto/  config/  prisma/
-│   ├── app.module.ts
-│   └── main.ts
-├── test/app.smoke.spec.ts
-├── .env.example
-├── package.json
-├── prisma.config.ts
-└── vitest.config.ts
-src/
-├── admin/{components,layouts,pages}/
-├── order/{components,pages}/
-├── services/apiClient.js
-└── styles/foundation.css
-docs/
-├── api-contract.md
-├── file-ownership.md
-└── setup-tahap-ii.md
-```
+`node_modules/`, `backend/node_modules/`, `dist/`, dan client Prisma hasil generate tidak dicantumkan karena merupakan dependency atau output build lokal.
 
 ## Cara Menjalankan Proyek
 
@@ -341,7 +234,7 @@ Buka URL lokal yang ditampilkan oleh Vite di terminal. Secara default, Vite bias
 http://localhost:5173
 ```
 
-### Backend (fondasi Tahap II)
+### Backend
 
 Ikuti [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md) untuk menyiapkan Neon dan file environment. Perintah dasar:
 
@@ -375,7 +268,7 @@ Membuat production build:
 npm run build
 ```
 
-Smoke test dan build backend:
+Test dan build backend:
 
 ```powershell
 cd backend
@@ -383,7 +276,7 @@ npm test
 npm run build
 ```
 
-Unit dan HTTP integration test auth memakai Prisma mock; test tidak menulis ke Neon. Build backend menjalankan Prisma Client generation dari schema.
+Unit test dan HTTP integration test memakai Prisma mock; test tidak menulis ke Neon. Build backend menjalankan Prisma Client generation dari schema.
 
 Provisioning akun SuperAdmin pertama dilakukan manual melalui `npm run admin:provision`, bukan saat aplikasi startup. Ikuti langkah operator di [docs/setup-tahap-ii.md](docs/setup-tahap-ii.md); tidak ada endpoint register publik.
 
@@ -496,16 +389,19 @@ npm run build
 Halaman daftar pesanan admin menyediakan ekspor PDF, Word (`.docx`), dan Excel (`.xlsx`) untuk
 hasil filter yang sedang dipakai. Export mengambil semua halaman hasil filter, dengan batas aman
 hingga 10 halaman berukuran 100 pesanan. Kolom Excel berisi nilai numerik untuk total dan tidak
-memasukkan token atau password.
+memasukkan token atau password. Export Word menggunakan orientasi landscape dan lebar kolom tetap.
 
 Dependency frontend export:
 
 - `jspdf` dan `jspdf-autotable` untuk PDF.
 - `docx` untuk Word.
 - `xlsx` untuk Excel.
----
 
-Dikembangkan oleh **Muh Aqsa Sirojudin, Nandana Atha Balangga, dan Putra Erlang Duawa** untuk Tugas Besar Pemrograman Web.
+## Tampilan Website
+
+Berikut beberapa cuplikan tampilan website dari pengerjaan masing-masing area.
+
+> Dikembangkan oleh **Muh Aqsa Sirojudin, Nandana Atha Balangga, dan Putra Erlang Duawa** untuk Tugas Besar Pemrograman Web.
 
 ### Muh Aqsa Sirojudin
 #### Home:
